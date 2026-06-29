@@ -1,0 +1,29 @@
+.idea/
+.vscode/
+*.suo
+*.ntvsca
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+
+# Laravel environment files (redundant but safe)
+/backend/.env
+/backend/.env.backup
+/backend/storage/*.key
+/backend/vendor/
+
+# Vue node modules (redundant but safe)
+/frontend/node_modules/
+/frontend/dist/
+
+# Spec-driven development ignores (Speckit, AI context files)
+*spec*.json
+*spec*.yml
+*spec*.yaml
+*spec*.md
+context.md
+specify.md
+.agents/
