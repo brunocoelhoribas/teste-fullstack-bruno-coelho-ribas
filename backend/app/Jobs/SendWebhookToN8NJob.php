@@ -24,11 +24,24 @@ class SendWebhookToN8NJob implements ShouldQueue
 
     public function handle(): void
     {
-        $url = config('services.n8n.webhook_url');
+        $baseUrl = config('services.n8n.webhook_url');
 
-        if (empty($url)) {
+        if (empty($baseUrl)) {
             return; 
         }
+
+        $newStatus = $this->payload['new_status'] ?? '';
+        $endpoint = '';
+
+        if ($newStatus === 'approved') {
+            $endpoint = '/webhook/order-approved';
+        } elseif ($newStatus === 'cancelled') {
+            $endpoint = '/webhook/order-cancelled';
+        } else {
+            return; // We only dispatch webhooks for approved and cancelled statuses
+        }
+
+        $url = rtrim($baseUrl, '/') . '/' . ltrim($endpoint, '/');
 
         $response = Http::timeout(10)->post($url, $this->payload);
 
