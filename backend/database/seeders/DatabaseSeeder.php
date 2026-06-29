@@ -2,24 +2,90 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Affiliate;
+use App\Models\Product;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        DB::disableQueryLog();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $affiliates = [];
+        for ($i = 1; $i <= 10; $i++) {
+            $affiliates[] = [
+                'id' => $i,
+                'name' => "Affiliate {$i}",
+                'email' => "affiliate{$i}@example.com",
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        }
+        DB::table('affiliates')->insert($affiliates);
+
+        $products = [];
+        for ($i = 1; $i <= 20; $i++) {
+            $products[] = [
+                'id' => $i,
+                'title' => "Product {$i}",
+                'price' => rand(1000, 15000) / 100,
+                'description' => "Description for product {$i}",
+                'category' => "Category " . (($i % 4) + 1),
+                'image' => "https://fakestoreapi.com/img/81fPKd-2AYL._AC_SL1500_.jpg",
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        }
+        DB::table('products')->insert($products);
+
+        $statuses = ['approved', 'approved', 'approved', 'approved', 'approved', 'approved', 'approved', 'pending', 'pending', 'cancelled', 'refunded'];
+        
+        $totalOrders = 500000;
+        $orderChunk = [];
+        $itemChunk = [];
+        $chunkSize = 5000;
+
+        for ($i = 1; $i <= $totalOrders; $i++) {
+            $status = $statuses[array_rand($statuses)];
+            $createdAt = now()->subSeconds(rand(0, 365 * 24 * 60 * 60));
+
+            $orderChunk[] = [
+                'id' => $i,
+                'affiliate_id' => rand(1, 10),
+                'status' => $status,
+                'created_at' => $createdAt,
+                'updated_at' => $createdAt,
+                'deleted_at' => null,
+            ];
+
+            $itemCount = rand(1, 2);
+            for ($j = 0; $j < $itemCount; $j++) {
+                $productId = rand(1, 20);
+                $productPrice = $products[$productId - 1]['price'];
+                $itemChunk[] = [
+                    'order_id' => $i,
+                    'product_id' => $productId,
+                    'quantity' => rand(1, 5),
+                    'price' => $productPrice,
+                    'created_at' => $createdAt,
+                    'updated_at' => $createdAt,
+                ];
+            }
+
+            if ($i % $chunkSize === 0) {
+                DB::table('orders')->insert($orderChunk);
+                DB::table('order_items')->insert($itemChunk);
+                $orderChunk = [];
+                $itemChunk = [];
+            }
+        }
+
+        if (!empty($orderChunk)) {
+            DB::table('orders')->insert($orderChunk);
+            DB::table('order_items')->insert($itemChunk);
+        }
     }
 }
