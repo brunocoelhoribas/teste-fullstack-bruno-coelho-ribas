@@ -72,7 +72,9 @@ class OrderRepository
         $totals = Order::select('status', DB::raw('count(*) as count'))
             ->groupBy('status')
             ->get()
-            ->pluck('count', 'status')
+            ->mapWithKeys(fn ($item) => [
+                ($item->status instanceof \BackedEnum ? $item->status->value : $item->status) => $item->count
+            ])
             ->toArray();
 
         $revenue = DB::table('order_items')

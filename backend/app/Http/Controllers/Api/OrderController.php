@@ -61,7 +61,9 @@ class OrderController extends Controller
     {
         $startTime = microtime(true);
 
-        $metrics = Cache::store('redis')->remember('order_metrics', 300, function () {
+        $isCached = Cache::has('order_metrics');
+
+        $metrics = Cache::remember('order_metrics', 300, function () {
             return $this->orderRepository->getMetrics();
         });
 
@@ -69,7 +71,7 @@ class OrderController extends Controller
         $meta = [
             'cached_at' => now()->toIso8601String(),
             'execution_time_ms' => round((microtime(true) - $startTime) * 1000, 2),
-            'source' => Cache::store('redis')->has('order_metrics') ? 'cache' : 'database',
+            'source' => $isCached ? 'cache' : 'database',
         ];
 
         return $this->successResponse($metrics, $meta);

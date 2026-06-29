@@ -22,7 +22,7 @@ class SyncCartsPageJob implements ShouldQueue
     public $backoff = [10, 30, 60];
 
     public function __construct(
-        protected int $page,
+        public int $page,
         protected int $limit = 5
     ) {}
 

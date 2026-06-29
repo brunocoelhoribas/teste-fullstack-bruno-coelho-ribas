@@ -50,7 +50,7 @@ class OrderService
                 'user_id' => $userId,
             ]);
 
-            Cache::store('redis')->forget('order_metrics');
+            Cache::forget('order_metrics');
 
             event(new OrderStatusChanged($order, $currentStatus, $newStatus, $userId));
 

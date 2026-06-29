@@ -24,8 +24,8 @@ class HealthController extends Controller
         $redisStatus = 'error';
         $redisError = null;
         try {
-            Cache::store('redis')->put('health_ping', 'pong', 10);
-            if (Cache::store('redis')->get('health_ping') === 'pong') {
+            Cache::put('health_ping', 'pong', 10);
+            if (Cache::get('health_ping') === 'pong') {
                 $redisStatus = 'ok';
             }
         } catch (\Exception $e) {
@@ -34,7 +34,7 @@ class HealthController extends Controller
 
         $workerStatus = 'inactive';
         try {
-            $heartbeat = Cache::store('redis')->get('queue_worker_heartbeat');
+            $heartbeat = Cache::get('queue_worker_heartbeat');
             
             // Dispatch heartbeat job if missing or old to trigger worker activity
             if ($heartbeat === null || (now()->timestamp - $heartbeat) > 60) {
@@ -45,7 +45,7 @@ class HealthController extends Controller
                 $workerStatus = 'active';
             }
         } catch (\Exception $e) {
-            // Redis error might affect this, we handle it gracefully
+            // Cache error might affect this, we handle it gracefully
         }
 
         $data = [

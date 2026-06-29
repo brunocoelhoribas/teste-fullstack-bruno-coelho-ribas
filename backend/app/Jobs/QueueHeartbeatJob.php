@@ -15,6 +15,6 @@ class QueueHeartbeatJob implements ShouldQueue
 
     public function handle(): void
     {
-        Cache::store('redis')->put('queue_worker_heartbeat', now()->timestamp, 3600);
+        Cache::put('queue_worker_heartbeat', now()->timestamp, 3600);
     }
 }
