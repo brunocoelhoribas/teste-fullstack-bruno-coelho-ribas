@@ -25,6 +25,8 @@ return new class extends Migration
                 ->references('id')
                 ->on('products')
                 ->cascadeOnDelete();
+
+            $table->unique(['order_id', 'product_id']);
         });
     }
 
