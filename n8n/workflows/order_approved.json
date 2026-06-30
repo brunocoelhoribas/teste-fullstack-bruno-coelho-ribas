@@ -1,0 +1,166 @@
+{
+  "name": "Order Approved Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "order-approved",
+        "options": {}
+      },
+      "id": "e49eb726-218a-40eb-bdff-6e54ee4204d9",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"new_status\"]}}",
+              "value2": "approved"
+            }
+          ]
+        }
+      },
+      "id": "f8a00223-9f82-4217-bfde-e01e6cf793a3",
+      "name": "Filter Approved Only",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        470,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "message",
+              "value": "=✅ Pedido #{{$json[\"order_id\"]}} aprovado — R$ {{$json[\"total_value\"]}} | Afiliado #{{$json[\"affiliate_id\"]}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1f71a0f-62e9-44be-ac59-d89052d9a34b",
+      "name": "Format Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        690,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://webhook.site/mock-slack-or-discord",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{$json[\"message\"]}}\"\n}",
+        "options": {}
+      },
+      "id": "d0e14ea0-6ea2-4781-8ca6-08183181816f",
+      "name": "Send Discord/Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        910,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "sheetId": "CHANGE_ME_GOOGLE_SHEET_ID",
+        "range": "Sheet1!A:D",
+        "options": {},
+        "fieldsUi": {
+          "values": [
+            {
+              "columnValue": "={{$node[\"Filter Approved Only\"].json[\"order_id\"]}}"
+            },
+            {
+              "columnValue": "={{$node[\"Filter Approved Only\"].json[\"affiliate_id\"]}}"
+            },
+            {
+              "columnValue": "={{$node[\"Filter Approved Only\"].json[\"total_value\"]}}"
+            },
+            {
+              "columnValue": "={{$node[\"Filter Approved Only\"].json[\"occurred_at\"]}}"
+            }
+          ]
+        }
+      },
+      "id": "e0e84b80-87a2-47f1-8cb6-08183181817a",
+      "name": "Log to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [
+        1130,
+        280
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "mock-credentials",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter Approved Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Approved Only": {
+      "main": [
+        [
+          {
+            "node": "Format Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Format Message": {
+      "main": [
+        [
+          {
+            "node": "Send Discord/Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Discord/Slack": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {}
+}

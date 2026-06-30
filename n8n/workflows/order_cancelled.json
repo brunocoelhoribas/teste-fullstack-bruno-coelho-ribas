@@ -1,0 +1,178 @@
+{
+  "name": "Order Cancelled Warning Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "order-cancelled",
+        "options": {}
+      },
+      "id": "a90eb726-218a-40eb-bdff-6e54ee4204d9",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"new_status\"]}}",
+              "value2": "cancelled"
+            }
+          ]
+        }
+      },
+      "id": "b8a00223-9f82-4217-bfde-e01e6cf793a3",
+      "name": "Filter Cancelled Only",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        470,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://nginx/api/affiliates/{{$node[\"Filter Cancelled Only\"].json[\"affiliate_id\"]}}/summary",
+        "options": {}
+      },
+      "id": "c0e14ea0-6ea2-4781-8ca6-08183181816f",
+      "name": "Fetch Affiliate Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        690,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$json[\"data\"][\"cancellation_rate\"]}}",
+              "operation": "larger",
+              "value2": 30
+            }
+          ]
+        }
+      },
+      "id": "d1f71a0f-62e9-44be-ac59-d89052d9a34b",
+      "name": "Cancellation Rate > 30%?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        910,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://webhook.site/high-priority-alerts",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"alert\": \"WARNING: Affiliate #{{$node[\"Fetch Affiliate Summary\"].json[\"data\"][\"affiliate\"][\"id\"]}} ({{$node[\"Fetch Affiliate Summary\"].json[\"data\"][\"affiliate\"][\"name\"]}}) has an unusually high cancellation rate: {{$node[\"Fetch Affiliate Summary\"].json[\"data\"][\"cancellation_rate\"]}}%.\",\n  \"details\": {\n    \"total_orders\": {{$node[\"Fetch Affiliate Summary\"].json[\"data\"][\"total_orders\"]}},\n    \"total_revenue\": {{$node[\"Fetch Affiliate Summary\"].json[\"data\"][\"total_revenue\"]}}\n  }\n}",
+        "options": {}
+      },
+      "id": "e0e14ea0-6ea2-4781-8ca6-08183181816f",
+      "name": "Trigger Attention Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1150,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://webhook.site/cancellations-log",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"order_id\": {{$node[\"Filter Cancelled Only\"].json[\"order_id\"]}},\n  \"affiliate_id\": {{$node[\"Filter Cancelled Only\"].json[\"affiliate_id\"]}},\n  \"total_value\": {{$node[\"Filter Cancelled Only\"].json[\"total_value\"]}},\n  \"occurred_at\": \"{{$node[\"Filter Cancelled Only\"].json[\"occurred_at\"]}}\",\n  \"cancellation_rate\": {{$node[\"Fetch Affiliate Summary\"].json[\"data\"][\"cancellation_rate\"]}}\n}",
+        "options": {}
+      },
+      "id": "f0e14ea0-6ea2-4781-8ca6-08183181816f",
+      "name": "General Cancellation Log",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1400,
+        280
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter Cancelled Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Cancelled Only": {
+      "main": [
+        [
+          {
+            "node": "Fetch Affiliate Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Fetch Affiliate Summary": {
+      "main": [
+        [
+          {
+            "node": "Cancellation Rate > 30%?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancellation Rate > 30%?": {
+      "main": [
+        [
+          {
+            "node": "Trigger Attention Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "General Cancellation Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Attention Alert": {
+      "main": [
+        [
+          {
+            "node": "General Cancellation Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {}
+}

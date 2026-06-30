@@ -1,5 +1,8 @@
 <?php
 
+declare(strict_types=1);
+
+
 return [
 
     /*
@@ -33,6 +36,10 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+    ],
+
+    'n8n' => [
+        'webhook_url' => env('N8N_WEBHOOK_URL'),
     ],
 
 ];
