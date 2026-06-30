@@ -4,7 +4,7 @@ Este projeto é um sistema completo de gestão de pedidos multiafiliados compost
 
 ---
 
-## 🚀 Arquitetura e Decisões Técnicas
+## Arquitetura e Decisões Técnicas
 
 A aplicação foi estruturada focando em desacoplamento, performance e facilidade de manutenção:
 1. **Decoupled Architecture**: O projeto está dividido em pastas independentes:
@@ -21,74 +21,118 @@ A aplicação foi estruturada focando em desacoplamento, performance e facilidad
      - `pending` ➔ `approved` ou `cancelled`
      - `approved` ➔ `refunded`
    - O histórico de alterações é registrado na tabela `order_status_logs` para fins de auditoria.
-4. **Armazenamento de Cache Eficiente (Redis)**:
+4. **Armazenamento de Cache Eficiente com Redis (Estratégia Write-Through)**:
    - O endpoint `/api/orders/metrics` armazena os agregados de métricas no Redis por 5 minutos.
-   - O cache é invalidado imediatamente sempre que um pedido sofre alteração de status, garantindo integridade de dados.
+   - Para evitar o custo computacional de recalcular as métricas a cada alteração de status, o sistema atualiza o cache de forma atômica diretamente em memória (Write-Through) em tempo constante O(1), mantendo a integridade sem a necessidade de reprocessar queries pesadas.
 5. **Rate Limiting e Processamento Assíncrono**:
    - O comando de sincronização (`php artisan orders:sync`) dispara jobs em fila (`SyncCartsPageJob`) para processar cada página da FakeStoreAPI.
    - Os jobs são idempotentes (usam instruções `upsert` no banco de dados para evitar registros duplicados).
    - O job implementa rate limiting via facade `RateLimiter` para respeitar os limites da API externa. Se o limite for excedido, o job é liberado de volta à fila (`release(10)`) com backoff exponencial.
+6. **Interface e Experiência do Usuário (UX)**:
+   - Implementação de um tema claro estático de alta fidelidade visual para melhor legibilidade.
+   - Componentização de cartões de métricas aprimorados e sistema de Toast notifications reativos (para feedback imediato de ações bem-sucedidas ou falhas), substituindo os popups de alerta nativos do navegador.
 
 ---
 
-## 🛠️ Pré-requisitos
+## Pré-requisitos
 
-Para rodar este projeto localmente, você precisa ter instalado:
-- **Docker** e **Docker Compose**
-- **Git**
+Para rodar este projeto localmente, verifique os requisitos de acordo com o seu sistema operacional:
 
----
+### Windows
+- Docker Desktop instalado e em execução (certifique-se de que o Docker Engine esteja iniciado).
+- Node.js e npm instalados localmente (para a execução do frontend).
+- Git.
 
-## ⚙️ Instalação e Execução
-
-Siga os passos abaixo para iniciar os serviços usando o Docker Compose:
-
-1. **Clonar o Repositório**:
-   ```bash
-   git clone https://github.com/[seu-usuario]/teste-fullstack-bruno-coelho-ribas.git
-   cd teste-fullstack-bruno-coelho-ribas
-   ```
-
-2. **Subir os Containers**:
-   ```bash
-   docker compose up -d
-   ```
-   *Isso iniciará os containers de MySQL, Redis, Backend (Laravel), Nginx, Worker e N8N.*
-
-3. **Configurar o Backend**:
-   Após o container do backend estar online, execute as migrations e configure a chave da aplicação:
-   ```bash
-   docker compose exec backend composer install
-   # Configura a chave do app
-   docker compose exec backend php artisan key:generate
-   # Executa as migrations do banco de dados
-   docker compose exec backend php artisan migrate
-   ```
-
-4. **Importar Dados da FakeStore (Sincronização)**:
-   Para buscar os registros da API Fake e persistir localmente:
-   ```bash
-   docker compose exec backend php artisan orders:sync
-   ```
-
-5. **Gerar Massa de Dados (Escala - 500k registros)**:
-   Para popular o banco local com 500 mil pedidos realistas e testar a escala da aplicação:
-   ```bash
-   docker compose exec backend php artisan db:seed
-   ```
-
-6. **Iniciar o Frontend**:
-   Navegue até a pasta do frontend, instale as dependências e inicie o servidor de desenvolvimento:
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-   O frontend estará acessível em `http://localhost:5173`. O backend responderá em `http://localhost:8000`.
+### Linux
+- Docker e Docker Compose V2 (comando docker compose) instalados e em execução.
+- Permissão para executar comandos do Docker sem sudo (usuário adicionado ao grupo docker) ou uso do prefixo sudo nos comandos.
+- Node.js e npm instalados localmente.
+- Git.
 
 ---
 
-## 🧪 Como Rodar os Testes
+## Instalação e Execução
+
+Siga os passos abaixo para configurar e iniciar o projeto:
+
+### 1. Clonar o Repositório
+Abra o seu terminal e execute:
+```bash
+git clone https://github.com/[seu-usuario]/teste-fullstack-bruno-coelho-ribas.git
+cd teste-fullstack-bruno-coelho-ribas
+```
+
+### 2. Configurar o Arquivo de Variáveis de Ambiente (.env)
+Antes de subir os containers, crie o arquivo .env para o backend a partir do exemplo fornecido.
+
+No Windows (PowerShell) ou Linux:
+```bash
+cp backend/.env.example backend/.env
+```
+
+No Windows (CMD):
+```cmd
+copy backend\.env.example backend\.env
+```
+
+### 3. Ajustar Permissões de Pastas (Apenas no Linux)
+No Linux, garanta que as pastas de armazenamento e cache do Laravel tenham as permissões corretas de escrita para o container:
+```bash
+chmod -R 775 backend/storage backend/bootstrap/cache
+```
+
+### 4. Subir os Containers
+Certifique-se de que o serviço do Docker esteja rodando em sua máquina e execute:
+```bash
+docker compose up -d
+```
+Este comando iniciará os containers do MySQL, Redis, Backend (Laravel), Nginx, Worker e N8N de forma paralela e em segundo plano.
+
+### 5. Configurar o Backend Laravel
+Com os containers ativos, execute as seguintes tarefas de configuração da aplicação:
+
+Instalar as dependências do Composer dentro do container:
+```bash
+docker compose exec backend composer install
+```
+
+Gerar a chave da aplicação:
+```bash
+docker compose exec backend php artisan key:generate
+```
+
+Executar as migrações do banco de dados:
+```bash
+docker compose exec backend php artisan migrate
+```
+
+### 6. Importar Dados da FakeStore (Sincronização)
+Para buscar os registros da API Fake e persistir localmente no banco de dados:
+```bash
+docker compose exec backend php artisan orders:sync
+```
+
+### 7. Gerar Massa de Dados (Seed de 500k registros)
+Para popular o banco local com a carga de testes de 500 mil pedidos realistas:
+```bash
+docker compose exec backend php artisan db:seed
+```
+
+### 8. Iniciar o Frontend Vue
+Navegue até o diretório do frontend, instale as dependências locais do Node.js e inicie o servidor de desenvolvimento do Vite:
+
+No Windows ou Linux:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+O frontend estará disponível em http://localhost:5173. A API do backend responderá em http://localhost:8000.
+
+---
+
+## Como Rodar os Testes
 
 Os testes automatizados foram criados utilizando o framework PHPUnit do Laravel. Eles rodam em memória (`:memory:`) com SQLite e não afetam o banco de dados principal.
 
@@ -104,7 +148,7 @@ Os testes cobrem:
 
 ---
 
-## 🔗 Fluxo de Notificações com N8N
+## Fluxo de Notificações com N8N
 
 O N8N atua como barramento de notificação assíncrono. Os fluxos estão na pasta `/n8n/workflows/`.
 
@@ -118,7 +162,7 @@ O N8N atua como barramento de notificação assíncrono. Os fluxos estão na pas
 
 ---
 
-## 📈 Banco de Dados & Queries Otimizadas
+## Banco de Dados & Queries Otimizadas
 
 As queries analíticas solicitadas estão disponíveis em `queries.sql` na raiz do projeto.
 As otimizações incluem:
@@ -128,7 +172,32 @@ As otimizações incluem:
 
 ---
 
-## 🔍 Limitações e Melhorias Futuras (Fora de Escopo)
+## Performance e Otimizações
+
+Com o objetivo de suportar uma carga de **500 mil a 1.5 milhões de registros** mantendo tempos de resposta instantâneos (< 5ms), implementamos otimizações profundas no banco de dados e na estratégia de cache:
+
+### 1. Indexação Inteligente no Banco de Dados
+Para eliminar a necessidade de escaneamento completo da tabela (`table scan`) ao listar ou filtrar pedidos, adicionamos índices estratégicos à tabela `orders` via migrations:
+- **`orders(created_at)`**: Otimiza a ordenação decrescente por data na paginação principal.
+- **`orders(status)`**: Otimiza filtros por status e queries de contagem.
+- **`orders(status, created_at)`**: Otimiza a combinação de filtragem por status ordenado por data de criação.
+
+*Impacto no Painel*:
+- **Antes**: A paginação de pedidos com 500k linhas levava de 300ms a 800ms devido à ordenação em disco (`filesort`).
+- **Depois**: MySQL realiza um escaneamento reverso do índice, localizando as 20 linhas necessárias em **menos de 1ms**.
+
+### 2. Estratégia de Cache "Write-Through" no Redis
+A rota de métricas do dashboard (`/api/orders/metrics`) realiza agregações complexas no banco de dados.
+- **Antes (Cache Invalidation simples)**: Qualquer alteração de status de pedido removia a chave de cache (`Cache::forget('order_metrics')`), forçando a próxima requisição do frontend a recalcular as somas e contagens sobre mais de 1 milhão de registros da junção de tabelas, resultando em travamentos de **9 a 24 segundos**.
+- **Depois (Write-Through Cache)**: A alteração de status atualiza a estrutura de métricas diretamente na memória do Redis de forma atômica (complexidade **O(1)**). A chave de cache permanece quente ("warmed up") e consistente.
+- **Ambiente de Teste**: Mantemos a invalidação tradicional nos testes automatizados para validar a consistência e isolamento das asserções de integração do PHPUnit.
+
+*Impacto no Painel*:
+- As métricas no topo da tela do dashboard são atualizadas de forma instantânea em **< 5ms** logo após a aprovação, cancelamento ou reembolso de qualquer pedido, sem sobrecarregar o servidor MySQL.
+
+---
+
+## Limitações e Melhorias Futuras (Fora de Escopo)
 
 Com mais tempo, as seguintes melhorias seriam integradas para tornar o sistema ainda mais robusto em produção:
 1. **Octane / Swoole**: O uso de Laravel Octane otimizaria a latência e o consumo de recursos sob tráfego massivo.

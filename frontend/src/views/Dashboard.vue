@@ -5,6 +5,7 @@ import OrderTable from '../components/OrderTable.vue'
 import StatusDrawer from '../components/StatusDrawer.vue'
 
 const metricsRef = ref(null)
+const orderTableRef = ref(null)
 const selectedOrderId = ref(null)
 
 const handleViewDetails = (id) => {
@@ -20,6 +21,13 @@ const triggerMetricsRefresh = () => {
     metricsRef.value.fetchMetrics()
   }
 }
+
+const handleStatusUpdated = () => {
+  triggerMetricsRefresh()
+  if (orderTableRef.value) {
+    orderTableRef.value.fetchOrders()
+  }
+}
 </script>
 
 <template>
@@ -30,10 +38,11 @@ const triggerMetricsRefresh = () => {
     <!-- Orders Management Section -->
     <div class="space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-semibold text-slate-200">Gestão de Pedidos</h2>
+        <h2 class="text-lg font-semibold text-slate-800">Gestão de Pedidos</h2>
       </div>
 
       <OrderTable 
+        ref="orderTableRef"
         @view-details="handleViewDetails" 
         @refresh-metrics="triggerMetricsRefresh"
       />
@@ -43,7 +52,7 @@ const triggerMetricsRefresh = () => {
     <StatusDrawer 
       :order-id="selectedOrderId" 
       @close="handleCloseDetails"
-      @status-updated="triggerMetricsRefresh"
+      @status-updated="handleStatusUpdated"
     />
   </div>
 </template>
