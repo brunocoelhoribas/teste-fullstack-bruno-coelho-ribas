@@ -1,5 +1,8 @@
 <?php
 
+declare(strict_types=1);
+
+
 namespace Database\Seeders;
 
 use App\Models\Affiliate;
@@ -38,7 +41,7 @@ class DatabaseSeeder extends Seeder
             $products[] = [
                 'id' => $i,
                 'title' => "Product {$i}",
-                'price' => rand(1000, 15000) / 100,
+                'price' => random_int(1000, 15000) / 100,
                 'description' => "Description for product {$i}",
                 'category' => "Category " . (($i % 4) + 1),
                 'image' => "https://fakestoreapi.com/img/81fPKd-2AYL._AC_SL1500_.jpg",
@@ -57,21 +60,21 @@ class DatabaseSeeder extends Seeder
 
         for ($i = 1; $i <= $totalOrders; $i++) {
             $status = $statuses[array_rand($statuses)];
-            $createdAt = now()->subSeconds(rand(0, 365 * 24 * 60 * 60));
+            $createdAt = now()->subSeconds(random_int(0, 365 * 24 * 60 * 60));
 
             $orderChunk[] = [
                 'id' => $i,
-                'affiliate_id' => rand(1, 10),
+                'affiliate_id' => random_int(1, 10),
                 'status' => $status,
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
                 'deleted_at' => null,
             ];
 
-            $itemCount = rand(1, 2);
+            $itemCount = random_int(1, 2);
             $addedProducts = [];
             for ($j = 0; $j < $itemCount; $j++) {
-                $productId = rand(1, 20);
+                $productId = random_int(1, 20);
                 if (in_array($productId, $addedProducts, true)) {
                     continue;
                 }
@@ -80,7 +83,7 @@ class DatabaseSeeder extends Seeder
                 $itemChunk[] = [
                     'order_id' => $i,
                     'product_id' => $productId,
-                    'quantity' => rand(1, 5),
+                    'quantity' => random_int(1, 5),
                     'price' => $productPrice,
                     'created_at' => $createdAt,
                     'updated_at' => $createdAt,

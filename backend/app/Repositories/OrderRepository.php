@@ -1,5 +1,8 @@
 <?php
 
+declare(strict_types=1);
+
+
 namespace App\Repositories;
 
 use App\Models\Order;
@@ -97,9 +100,9 @@ class OrderRepository
                 'cancelled' => $cancelledCount,
                 'refunded' => $totals['refunded'] ?? 0,
             ],
-            'approved_revenue' => (float) ($revenue->approved_revenue ?? 0),
-            'refunded_revenue' => (float) ($revenue->refunded_revenue ?? 0),
-            'net_revenue' => (float) (($revenue->approved_revenue ?? 0) - ($revenue->refunded_revenue ?? 0)),
+            'approved_revenue' => $approvedRevenue = (float) ($revenue->approved_revenue ?? 0),
+            'refunded_revenue' => $refundedRevenue = (float) ($revenue->refunded_revenue ?? 0),
+            'net_revenue' => $approvedRevenue - $refundedRevenue,
         ];
     }
 
@@ -134,8 +137,8 @@ class OrderRepository
             ],
             'total_orders' => $totalCount,
             'total_revenue' => $totalRevenue,
-            'average_ticket' => $totalCount > 0 ? (float) ($totalRevenue / $totalCount) : 0.0,
-            'cancellation_rate' => $totalCount > 0 ? (float) (($cancelledCount / $totalCount) * 100) : 0.0,
+            'average_ticket' => $totalCount > 0 ? $totalRevenue / $totalCount : 0.0,
+            'cancellation_rate' => $totalCount > 0 ? ($cancelledCount / $totalCount) * 100 : 0.0,
         ];
     }
 }
