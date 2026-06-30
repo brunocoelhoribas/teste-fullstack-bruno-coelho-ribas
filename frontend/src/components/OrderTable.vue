@@ -8,7 +8,6 @@ import {
   ChevronRight, 
   Search, 
   SlidersHorizontal,
-  XCircle,
   Eye,
   Trash2
 } from 'lucide-vue-next'
@@ -176,7 +175,7 @@ const cancelBulkSelected = async () => {
     alert('Operação em lote concluída com sucesso.')
     selectedOrders.value = []
     emit('refresh-metrics')
-    fetchOrders()
+    await fetchOrders()
   } catch (error) {
     console.error('Error in bulk cancel:', error)
   } finally {

@@ -1,14 +1,11 @@
 <script setup>
-useTemplateRef: null
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import api from '../services/api'
 import { 
   TrendingUp, 
   ShoppingBag, 
-  Clock, 
   CheckCircle, 
   XCircle, 
-  RotateCcw,
   RefreshCw
 } from 'lucide-vue-next'
 
