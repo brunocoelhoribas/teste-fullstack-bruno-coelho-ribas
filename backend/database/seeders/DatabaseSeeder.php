@@ -13,6 +13,13 @@ class DatabaseSeeder extends Seeder
     {
         DB::disableQueryLog();
 
+        // Evita conflitos de chaves se rodado após sincronização ou múltiplas vezes
+        \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
+        DB::table('order_status_logs')->truncate();
+        DB::table('order_items')->truncate();
+        DB::table('orders')->truncate();
+        \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
+
         $affiliates = [];
         for ($i = 1; $i <= 10; $i++) {
             $affiliates[] = [
@@ -24,7 +31,7 @@ class DatabaseSeeder extends Seeder
                 'updated_at' => now(),
             ];
         }
-        DB::table('affiliates')->insert($affiliates);
+        Affiliate::upsert($affiliates, ['id'], ['name', 'email', 'status', 'updated_at']);
 
         $products = [];
         for ($i = 1; $i <= 20; $i++) {
@@ -39,7 +46,7 @@ class DatabaseSeeder extends Seeder
                 'updated_at' => now(),
             ];
         }
-        DB::table('products')->insert($products);
+        Product::upsert($products, ['id'], ['title', 'price', 'description', 'category', 'image', 'updated_at']);
 
         $statuses = ['approved', 'approved', 'approved', 'approved', 'approved', 'approved', 'approved', 'pending', 'pending', 'cancelled', 'refunded'];
         
