@@ -1,5 +1,8 @@
 <?php
 
+declare(strict_types=1);
+
+
 namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
@@ -20,6 +23,7 @@ class OrderMetricsCacheTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \Illuminate\Support\Facades\Http::fake();
 
         $this->affiliate = Affiliate::create([
             'id' => 1,

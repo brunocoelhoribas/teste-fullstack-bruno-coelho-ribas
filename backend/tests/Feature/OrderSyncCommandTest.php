@@ -1,5 +1,8 @@
 <?php
 
+declare(strict_types=1);
+
+
 namespace Tests\Feature;
 
 use App\Jobs\SyncCartsPageJob;
@@ -71,7 +74,7 @@ class OrderSyncCommandTest extends TestCase
         ]);
 
         // Assert that the page job was dispatched
-        Queue::assertPushed(SyncCartsPageJob::class, function ($job) {
+        Queue::assertPushed(SyncCartsPageJob::class, static function ($job) {
             return $job->page === 1;
         });
     }
