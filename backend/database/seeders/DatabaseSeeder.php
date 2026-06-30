@@ -69,8 +69,13 @@ class DatabaseSeeder extends Seeder
             ];
 
             $itemCount = rand(1, 2);
+            $addedProducts = [];
             for ($j = 0; $j < $itemCount; $j++) {
                 $productId = rand(1, 20);
+                if (in_array($productId, $addedProducts, true)) {
+                    continue;
+                }
+                $addedProducts[] = $productId;
                 $productPrice = $products[$productId - 1]['price'];
                 $itemChunk[] = [
                     'order_id' => $i,
