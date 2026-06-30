@@ -1,5 +1,8 @@
 <?php
 
+declare(strict_types=1);
+
+
 use App\Http\Controllers\Api\AffiliateController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\OrderController;
